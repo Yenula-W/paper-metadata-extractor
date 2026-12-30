@@ -5,7 +5,6 @@ import argparse
 import json
 import os
 import sys
-import tempfile
 from pathlib import Path
 
 from paper_meta import __version__
@@ -67,7 +66,7 @@ def _extract(args) -> int:
         refs = _refs(args)
         if args.save_pages:
             args.save_pages.mkdir(parents=True, exist_ok=True)
-            tempfile.TemporaryFile(dir=args.save_pages).close()
+            _check_writable(args.save_pages / ".write-test")
         pages = _scrape_all(make_client(), refs, args)
 
     records, written = [], True

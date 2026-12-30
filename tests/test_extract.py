@@ -515,8 +515,8 @@ def test_colon_and_capitals_in_tag_names(prefix):
     assert extract(bare(**{prefix + ":Title": "Moss"}))["title"] == "Moss"
 
 
-@pytest.mark.parametrize("number, name", enumerate(
-    "January February March April May June July August September October November December".split(), 1))
+@pytest.mark.parametrize("number, name", list(enumerate(
+    "January February March April May June July August September October November December".split(), 1)))
 def test_each_month(number, name):
     assert iso_date(f"{name} 7, 2021") == iso_date(f"7 {name[:3]} 2021") == f"2021-{number:02}-07"
 

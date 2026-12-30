@@ -1,6 +1,7 @@
 """The commands from end to end, with the example pages or a stand-in client."""
 import io
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -143,6 +144,8 @@ def test_stdout_is_utf8(client, monkeypatch):
 def test_unwritable_target_costs_nothing(client, tmp_path, option, capsys):
     locked = tmp_path / "locked"
     locked.mkdir(mode=0o500)
+    if sys.platform == "win32":  # ignores the mode; deny everyone (S-1-1-0) new files and folders instead
+        subprocess.run(["icacls", str(locked), "/deny", "*S-1-1-0:(WD,AD)"], check=True, capture_output=True)
     target = locked / "out.json" if option == "--out" else locked
     assert cli.main(["extract", DOI, option, str(target)]) == 2
     assert client.calls == [] and capsys.readouterr().err.startswith("error: ")
