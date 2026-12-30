@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,16 +7,18 @@ name = "paper-metadata-extractor"
 version = "0.1.0"
 description = "Extract research paper metadata from publisher pages with Firecrawl, and score it against checked values."
 readme = "README.md"
-requires-python = ">=3.9"
-license = {text = "MIT"}
+# 3.9.7 has a bug (bpo-45081) that breaks importing the current SDK
+requires-python = ">=3.9,!=3.9.7"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{name = "Yenula-W"}]
 keywords = ["firecrawl", "metadata", "research papers", "web scraping", "open science"]
 classifiers = [
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Intended Audience :: Science/Research",
 ]
-dependencies = ["firecrawl-py>=4.0"]
+# older versions of the SDK lose most citation tags
+dependencies = ["firecrawl-py>=4.9"]
 
 [project.urls]
 Homepage = "https://github.com/Yenula-W/paper-metadata-extractor"
@@ -24,7 +26,7 @@ Repository = "https://github.com/Yenula-W/paper-metadata-extractor"
 Issues = "https://github.com/Yenula-W/paper-metadata-extractor/issues"
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest>=7"]
 
 [project.scripts]
 paper-meta = "paper_meta.cli:main"

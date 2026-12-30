@@ -1,7 +1,10 @@
 """Each field from tags, JSON-LD and page text, and what happens when it is missing or malformed."""
 import pytest
 
-from paper_meta.extract import FIELDS, clean_doi, clean_text, extract, iso_date, license_id, links, plain, url_key
+from paper_meta.extract import (
+    DATE_TAGS, FIELDS, TAGS as FIELD_TAGS, clean_doi, clean_text, extract, iso_date, license_id, links, plain, url_key,
+    without_references,
+)
 
 from synthetic import DOI, TAGS, URL, article, bare, page
 
@@ -69,6 +72,20 @@ def test_wrong_paper_is_flagged():
     ({"citation_authors": "Berg, Jan; Osei, Ada"}, ["Jan Berg", "Ada Osei"]),
     ({"citation_authors": "Berg, Jan, Osei, Ada"}, None),
     ({"citation_author": "A. Berg, B. Osei"}, None),
+    ({"citation_author": ["Smith, Jane, MSc", "Jones, Bob"]}, ["Jane Smith", "Bob Jones"]),
+    ({"citation_author": "Jane Smith, PhD"}, ["Jane Smith"]),
+    ({"citation_author": ["Rahman, Md", "Yo-Yo Ma"]}, ["Md Rahman", "Yo-Yo Ma"]),
+    # an organisation keeps its comma
+    ({"citation_author": "Centers for Disease Control and Prevention, US"},
+     ["Centers for Disease Control and Prevention, US"]),
+    ({"citation_author": ["Osei, Ada", "University of California, San Francisco"]},
+     ["Ada Osei", "University of California, San Francisco"]),
+    # everybody in one tag
+    ({"citation_author": "Jane Smith, Bob Jones, Ada Osei"}, ["Jane Smith", "Bob Jones", "Ada Osei"]),
+    ({"citation_authors": "Jane Smith, Bob Jones"}, ["Jane Smith", "Bob Jones"]),
+    ({"citation_authors": "Jane Smith, Bob Jones, and Ada Osei"}, ["Jane Smith", "Bob Jones", "Ada Osei"]),
+    ({"citation_author": "Garc\u00eda M\u00e1rquez, Gabriel Jos\u00e9"}, None),
+    ({"citation_author": "Jane Smith, Bob Jones, et al."}, None),
     ({"DC.Creator": ["M\u00f6lder, Felix"]}, ["Felix M\u00f6lder"]),
     ({"dc:creator": "Ada Osei"}, ["Ada Osei"]),
     ({"bepress_citation_author": "Osei, Ada"}, ["Ada Osei"]),
@@ -78,6 +95,12 @@ def test_wrong_paper_is_flagged():
 ])
 def test_authors(tags, want):
     assert extract(bare(**tags))["authors"] == want
+
+
+def test_unreadable_authors_are_named_in_a_warning():
+    rec = extract(page(citation_author="Jane Smith, Bob Jones"))
+    assert rec["authors"] is None and "authors" in rec["missing"]
+    assert rec["warnings"] == ["could not tell the authors apart in: Jane Smith, Bob Jones"]
 
 
 # ---- dates ----
@@ -121,8 +144,8 @@ def test_json_ld_date_beats_the_tags():
 @pytest.mark.parametrize("tags, want", [
     ({"citation_publication_date": "2021/01/01", "citation_date": "2021-02-01"}, "2021-02-01"),
     ({"citation_publication_date": "2021/01/01", "dc.date": "2021-02-01"}, "2021-02-01"),
-    ({"citation_publication_date": "2021/01/01", "dc.date": "2020-11-30"}, "2021-01-01"),
-    ({"citation_publication_date": "2021/01/01"}, "2021-01-01"),
+    ({"citation_publication_date": "2021/01/01", "dc.date": "2020-11-30"}, "2021"),
+    ({"citation_publication_date": "2021/01/01"}, "2021"),
     ({"citation_date": "2021/01/01", "dc.date": "2021-02-01"}, "2021-01-01"),
 ])
 def test_first_of_january_can_be_a_bare_year(tags, want):
@@ -144,6 +167,10 @@ def test_other_tags_can_complete_a_date(tags, want):
     ("10.5555/ABC.1", "10.5555/abc.1"), ("doi:10.5555/abc.1", "10.5555/abc.1"),
     ("https://doi.org/10.5555/abc.1", "10.5555/abc.1"), ("http://dx.doi.org/10.5555%2Fabc.1", "10.5555/abc.1"),
     ("info:doi/10.5555/abc.1", "10.5555/abc.1"), ("10.5555/s0140-6736(20)1", "10.5555/s0140-6736(20)1"),
+    ("doi.org/10.5555/abc.1", "10.5555/abc.1"), ("https://doi.org/10.5555/abc.1?utm_source=x", "10.5555/abc.1"),
+    ("https://www.doi.org/10.5555/abc.1#abstract", "10.5555/abc.1"),
+    ("https://doi.org/10.1002/(SICI)1097-4636(199823)43:3%3C338::AID-JBM16%3E3.0.CO;2-B",
+     "10.1002/(sici)1097-4636(199823)43:3<338::aid-jbm16>3.0.co;2-b"),
     ("10.5555/abc.1.", "10.5555/abc.1"), ("978-3-16-148410-0", None), ("see 10.5555/abc.1", None), ("", None),
 ])
 def test_clean_doi(text, want):
@@ -237,9 +264,36 @@ def test_licence_discussed_in_the_text_is_not_the_papers():
     assert extract(page(md, dc__rights=None))["license"] is None
 
 
-def test_licence_of_something_else_is_not_the_papers():
-    md = "The dataset is made available under a Creative Commons Attribution 4.0 licence."
+@pytest.mark.parametrize("md", [
+    "The dataset is made available under a Creative Commons Attribution 4.0 licence.",
+    "Data accompanying this article are made available under CC0 1.0.",
+    "The dataset used in this work is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).",
+    "The code for this paper is published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).",
+    "Figure 1 is reproduced from Doe, licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).",
+    "This article is not published under a CC BY 4.0 licence.",
+    "This article uses images licensed under CC BY-SA 4.0.",
+    "This article and the data in it were not made available under CC BY 4.0.",
+    "## References\n\n1. Doe. Moss. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)",
+])
+def test_licence_of_something_else_is_not_the_papers(md):
     assert extract(page(md, drop=["dc.rights"]))["license"] is None
+    rec = extract(page(md, dc__rights="CC BY 3.0"))
+    assert rec["license"] == "CC-BY-3.0" and not rec["warnings"]
+
+
+@pytest.mark.parametrize("md", [
+    "**Open Access** This article is licensed under a Creative Commons Attribution 4.0 International License",
+    "This is an Open Access article distributed in accordance with the terms of the CC BY 4.0 license",
+    "This article is an open access article distributed under the terms and conditions of the CC BY 4.0 license",
+    "\u00a9 Author(s) 2016. This work is distributed under the Creative Commons Attribution 4.0 License.",
+    "\u00a9 2020 Osei et al. This is an open access article, free of all copyright, made available under CC BY 4.0.",
+    "This work, including all of its text, is licensed under CC BY 4.0.",
+    # mdpi.com has it below the references, without a heading in between
+    "## References\n\n1. Doe. Moss.\n\n\u00a9 2020 by the authors. This article is licensed under CC BY 4.0.",
+    "## References\n\n1. Doe. Moss.\n\n## Rights\n\n[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)",
+])
+def test_ways_to_state_the_licence(md):
+    assert extract(page(md, drop=["dc.rights"]))["license"] == "CC-BY-4.0"
 
 
 # ---- abstract ----
@@ -248,7 +302,11 @@ def test_licence_of_something_else_is_not_the_papers():
     ("<p>Moss &amp; walls, p &lt; 0.05.</p>", "Moss & walls, p < 0.05."),
     ("<jats:p>H<jats:sub>2</jats:sub>O matters.</jats:p>", "H2O matters."),
     ("Abstract: We looked.", "We looked."), ("Abstract We looked.", "We looked."),
-    ("Abstract art is old.", "Abstract art is old."), ("Author summary We looked.", "We looked."),
+    ("Abstract art is old.", "Abstract art is old."),
+    ("Abstract Syntax Trees are used.", "Abstract Syntax Trees are used."),
+    ("Abstract Meaning Representation (AMR) is a graph.", "Abstract Meaning Representation (AMR) is a graph."),
+    ("ABSTRACT\u2014Moss grows.", "Moss grows."), ("<h3>Abstract</h3>\n<p>Moss grows.</p>", "Moss grows."),
+    ("Author summary Computers read.", "Computers read."), ("Author summary We looked.", "We looked."),
     ("We looked at moss and\u2026", None), ("We looked at moss and...", None),
 ])
 def test_abstract_tag(raw, want):
@@ -430,3 +488,80 @@ def test_relative_pdf_link():
 def test_body_is_not_needed_when_tags_are_there():
     rec = extract(page(markdown=""))
     assert rec["missing"] == ["availability_links"]
+
+
+# ---- every tag and which one wins ----
+
+ONE_OF_EACH = {
+    "title": "Moss on north walls", "authors": "Ada Osei", "journal": "Journal of Walls", "doi": DOI,
+    "abstract": "We looked at moss on 40 walls.", "license": "https://creativecommons.org/licenses/by/4.0/",
+    "pdf_url": "https://journal.example.org/articles/1.pdf", "published": "2022-05-03",
+}
+IN_A_RECORD = {**ONE_OF_EACH, "authors": ["Ada Osei"], "license": "CC-BY-4.0"}
+
+
+@pytest.mark.parametrize("field, tag", [
+    (field, tag) for field, tags in [*FIELD_TAGS.items(), ("published", sum(DATE_TAGS, []))]
+    for tag in tags if not tag.startswith("json-ld")
+])
+def test_each_tag_alone(field, tag):
+    rec = extract(bare(**{tag: ONE_OF_EACH[field]}))
+    assert rec[field] == IN_A_RECORD[field]
+    assert rec["sources"][field] == tag
+
+
+@pytest.mark.parametrize("prefix", ["dc", "DC", "Dc"])
+def test_colon_and_capitals_in_tag_names(prefix):
+    assert extract(bare(**{prefix + ":Title": "Moss"}))["title"] == "Moss"
+
+
+@pytest.mark.parametrize("number, name", enumerate(
+    "January February March April May June July August September October November December".split(), 1))
+def test_each_month(number, name):
+    assert iso_date(f"{name} 7, 2021") == iso_date(f"7 {name[:3]} 2021") == f"2021-{number:02}-07"
+
+
+def test_sept():
+    assert iso_date("7 Sept 2021") == "2021-09-07"
+
+
+def test_abstract_tag_beats_the_section():
+    rec = extract(page("# Moss\n\n## Abstract\n\nAnother text, long enough to be an abstract of its own.\n"))
+    assert rec["abstract"] == "We looked at moss on 40 walls."
+    assert rec["sources"]["abstract"] == "citation_abstract"
+
+
+def test_doi_tag_beats_the_arxiv_doi():
+    rec = extract(page("Cite as: https://doi.org/10.48550/arXiv.2101.00001", citation_arxiv_id="2101.00001"))
+    assert rec["doi"] == DOI and rec["sources"]["doi"] == "citation_doi"
+
+
+def test_licences_that_agree_give_no_warning():
+    rec = extract(page("This article is distributed under the terms of the CC BY 4.0 licence."))
+    assert rec["license"] == "CC-BY-4.0" and rec["warnings"] == []
+
+
+# ---- reference list ----
+
+def test_without_references():
+    md = "# Moss\n\nText.\n\n## References\n\n1. Fern\n\n### Books\n\n2. Lichen\n\n## Funding\n\nNone.\n"
+    kept = without_references(md)
+    assert "Fern" not in kept and "Lichen" not in kept
+    assert "Text." in kept and kept.endswith("## Funding\n\nNone.")
+
+
+@pytest.mark.parametrize("heading", ["## References", "## 7. References", "# Bibliography", "## **Literature cited**"])
+def test_reference_headings(heading):
+    assert without_references(f"Text.\n\n{heading}\n\n1. Fern\n").strip() == "Text."
+
+
+def test_licence_printed_below_the_references():
+    md = ("# Moss\n\n## References\n\n1. Fern. https://creativecommons.org/licenses/by-nc/3.0/\n\n"
+          "© 2022 by the authors. This article is an open access article distributed under the terms of the "
+          "Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/).\n")
+    assert extract(page(md, drop=["dc.rights"]))["license"] == "CC-BY-4.0"
+
+
+def test_licence_in_the_references_is_not_the_papers():
+    md = "# Moss\n\n## References\n\n1. Fern. https://creativecommons.org/licenses/by-nc/3.0/\n"
+    assert extract(page(md, drop=["dc.rights"]))["license"] is None

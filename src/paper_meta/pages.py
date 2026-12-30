@@ -13,7 +13,7 @@ from paper_meta.extract import clean_doi, has_paper_tags, page_tags, page_url, s
 from paper_meta.fill import JSON_FORMAT
 
 RETRY_WAITS = [10, 30]  # seconds, after "too many requests"
-_ARXIV = re.compile(r"(?:arxiv:)?(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[a-z]{2})?/\d{7}(?:v\d+)?)", re.I)
+_ARXIV = re.compile(r"(?:arxiv(?::\s*|\s+))?(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[a-z]{2})?/\d{7}(?:v\d+)?)", re.I)
 
 
 class PageError(Exception):
@@ -24,9 +24,15 @@ class RunError(Exception):
     """No point in going on: missing key, no credits left, unreadable input."""
 
 
+def unwrap(ref: str) -> str:
+    """Without surrounding space, and without the <> that mail and Markdown put around links."""
+    ref = ref.strip()
+    return ref[1:-1].strip() if ref.startswith("<") and ref.endswith(">") else ref
+
+
 def target_url(ref: str) -> str:
     """Address to scrape for a DOI, an arXiv id or a URL."""
-    ref = ref.strip()
+    ref = unwrap(ref)
     doi = clean_doi(ref)
     if doi:
         return "https://doi.org/" + quote(doi, safe="/:;()")
@@ -59,8 +65,12 @@ def scrape(client, ref: str, fill: bool = False, sleep=time.sleep) -> dict:
             doc = client.scrape(url, formats=formats, timeout=60_000)
             break
         except Exception as e:
-            # SDK errors carry the HTTP status, connection errors from requests are OSErrors. The rest are bugs.
+            # SDK errors carry the HTTP status, connection errors from requests are OSErrors.
             if not hasattr(e, "status_code") and not isinstance(e, OSError):
+                # an answer the SDK can't parse fails in one of these ways, anything else is a bug
+                if isinstance(e, (AttributeError, KeyError, TypeError, ValueError)):
+                    text = " ".join(str(e).split())[:200]
+                    raise PageError(f"the answer could not be read: {type(e).__name__}: {text}") from e
                 raise
             status = getattr(e, "status_code", None)
             if status == 401:
@@ -90,21 +100,29 @@ def check(page: dict) -> None:
 def save(page: dict, folder: Path) -> Path:
     ref = page["input"]
     slug = re.sub(r"[^a-z0-9]+", "-", re.sub(r"^https?://", "", ref.lower())).strip("-")[:60]
-    path = folder / f"{slug}-{hashlib.sha1(ref.encode()).hexdigest()[:8]}.json"
+    name = f"{slug}-{hashlib.sha1(ref.encode()).hexdigest()[:8]}"
+    failed = folder / f"{name}.error.json"
+    # a failure has its own file, so that it never replaces a page that was paid for
+    path = failed if "error" in page else folder / f"{name}.json"
     folder.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(page, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if path != failed and failed.exists():
+        failed.unlink()
     return path
 
 
 def load(path: Path) -> dict:
-    """Read a page written by save(), or a raw /v2/scrape response."""
+    """Read a page or a failure written by save(), or a raw /v2/scrape response."""
     try:
         page = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         raise RunError(f"{path}: {e}") from None
     if isinstance(page, dict) and isinstance(page.get("data"), dict):
         page = page["data"]
-    if not isinstance(page, dict) or not isinstance(page.get("metadata"), dict):
+    if isinstance(page, dict) and all(isinstance(page.get(k), str) for k in ("input", "url", "error")):
+        return page
+    if not (isinstance(page, dict) and isinstance(page.get("metadata"), dict)
+            and isinstance(page.get("markdown") or "", str) and isinstance(page.get("input", ""), str)):
         raise RunError(f"{path}: not a saved page")
     page = {**page, "markdown": page.get("markdown") or ""}
     page["url"] = page_url(page)

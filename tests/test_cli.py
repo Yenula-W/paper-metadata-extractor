@@ -1,5 +1,7 @@
 """The commands from end to end, with the example pages or a stand-in client."""
+import io
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -8,7 +10,7 @@ from paper_meta import cli
 from paper_meta.extract import FIELDS
 from paper_meta.score import check_truth
 
-from synthetic import DOI, ApiError, Client, page
+from synthetic import DOI, ApiError, Client, Doc, page
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 
@@ -100,6 +102,147 @@ def test_bad_input_costs_nothing(client, args, capsys):
     assert cli.main(["extract", *args]) == 2
     assert client.calls == []
     assert capsys.readouterr().err.startswith("error: ")
+
+
+def inputs(path):
+    return sorted(r["input"] for r in json.loads(path.read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("refs, requests", [
+    (["10.5555/test.1", "doi.org/10.5555/TEST.1", "<https://dx.doi.org/10.5555/test.1>"], 1),
+    (["1706.03762", "arXiv 1706.03762", "10.48550/arXiv.1706.03762", "https://arxiv.org/abs/1706.03762",
+      "https://arxiv.org/pdf/1706.03762", "https://www.arxiv.org/pdf/1706.03762.pdf",
+      "https://arxiv.org/html/1706.03762#S1"], 1),
+    (["hep-th/9901001", "https://doi.org/10.48550/arXiv.hep-th/9901001"], 1),
+    (["1706.03762", "1706.03762v1", "https://arxiv.org/pdf/1706.03762v2"], 3),
+])
+def test_one_paper_is_scraped_once(client, refs, requests):
+    client.answers = [page() for _ in refs]
+    cli.main(["extract", *refs])
+    assert len(client.calls) == requests
+
+
+def test_reference_file_with_bom(client, tmp_path):
+    refs = tmp_path / "refs.txt"
+    refs.write_text(f"# one paper\n{DOI}\n", encoding="utf-8-sig")
+    client.answers = [page()]
+    assert cli.main(["extract", "-f", str(refs)]) == 0
+    assert len(client.calls) == 1
+
+
+def test_stdout_is_utf8(client, monkeypatch):
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="ascii"))
+    client.answers = [page(citation_title="M\u00f6ss \u2013 \u82d4")]
+    assert cli.main(["extract", DOI]) == 0
+    sys.stdout.flush()
+    assert json.loads(raw.getvalue().decode("utf-8"))[0]["title"] == "M\u00f6ss \u2013 \u82d4"
+
+
+@pytest.mark.parametrize("option", ["--out", "--save-pages"])
+def test_unwritable_target_costs_nothing(client, tmp_path, option, capsys):
+    locked = tmp_path / "locked"
+    locked.mkdir(mode=0o500)
+    target = locked / "out.json" if option == "--out" else locked
+    assert cli.main(["extract", DOI, option, str(target)]) == 2
+    assert client.calls == [] and capsys.readouterr().err.startswith("error: ")
+
+
+@pytest.mark.parametrize("old", [None, "old"])
+def test_failed_run_leaves_out_as_it_was(client, tmp_path, old):
+    out = tmp_path / "out.json"
+    if old:
+        out.write_text(old)
+    client.answers = [ApiError("payment required", 402)]
+    assert cli.main(["extract", DOI, "--out", str(out)]) == 2
+    assert (out.read_text() if out.exists() else None) == old
+
+
+def test_failed_write_prints_the_records(client, tmp_path, monkeypatch, capsys):
+    def full(self, *args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_text", full)
+    client.answers = [page()]
+    assert cli.main(["extract", DOI, "--out", str(tmp_path / "out.json")]) == 2
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)[0]["input"] == DOI
+    assert "disk full" in captured.err
+
+
+def test_failures_are_replayed_until_a_later_run_succeeds(client, tmp_path):
+    first, second, folder = tmp_path / "1.json", tmp_path / "2.json", tmp_path / "pages"
+    live = ["extract", DOI, "10.5555/test.2", "--save-pages", str(folder), "--out", str(first)]
+    replay = ["extract", "--pages", str(folder), "--out", str(second)]
+    client.answers = [ApiError("timed out", 408), page()]
+    assert cli.main(live) == 1 and cli.main(replay) == 1
+    by_input = lambda path: sorted(json.loads(path.read_text()), key=lambda r: r["input"])
+    assert by_input(first) == by_input(second)
+
+    client.answers = [page(), page()]
+    assert cli.main(live) == 0 and cli.main(replay) == 0
+    assert len(list(folder.iterdir())) == 2
+
+
+def test_a_failure_does_not_replace_a_saved_page(client, tmp_path):
+    args = ["extract", DOI, "--save-pages", str(tmp_path), "--out", str(tmp_path / "out")]
+    client.answers = [page(), ApiError("timed out", 408)]
+    assert cli.main(args) == 0 and cli.main(args) == 1
+    assert cli.main(["extract", "--pages", str(tmp_path), "--out", str(tmp_path / "out")]) == 0
+
+
+def test_bad_saved_files_are_skipped(tmp_path, capsys):
+    (tmp_path / "a.json").write_text("{")
+    (tmp_path / "b.json").write_text("[]")
+    (tmp_path / "c.json").write_text(json.dumps(page()))
+    out = tmp_path / "out"
+    assert cli.main(["extract", "--pages", str(tmp_path), "--out", str(out)]) == 0
+    assert inputs(out) == [DOI]
+    err = capsys.readouterr().err
+    assert "a.json" in err and "b.json" in err
+    (tmp_path / "c.json").unlink()
+    assert cli.main(["extract", "--pages", str(tmp_path)]) == 2
+
+
+def test_interrupt_keeps_what_was_paid_for(client, tmp_path, monkeypatch, capsys):
+    answers = [page(), KeyboardInterrupt()]
+
+    def scrape(url, **kwargs):
+        answer = answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return Doc(answer)
+
+    monkeypatch.setattr(client, "scrape", scrape)
+    out = tmp_path / "out.json"
+    assert cli.main(["extract", DOI, "10.5555/test.2", "--out", str(out)]) == 130
+    assert inputs(out) == [DOI]
+    assert "interrupted" in capsys.readouterr().err
+
+
+def test_score_names_records_without_labels(tmp_path, capsys):
+    records, truth = tmp_path / "r.json", tmp_path / "t.json"
+    records.write_text(json.dumps([{"input": DOI}, {"input": "10.5555/test.2"}]))
+    truth.write_text(json.dumps({DOI: {}}))
+    assert cli.main(["score", str(records), str(truth)]) == 0
+    assert "1 record without labels, ignored\n  no labels: 10.5555/test.2" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("records, truth, message", [
+    ([{"input": DOI}, {"input": "doi.org/" + DOI}], {}, DOI),
+    ([{"input": 1}], {}, "input should be a string"),
+    ([{"input": DOI, "authors": "Jan Berg"}], {}, "authors should be a list"),
+    ([{"input": DOI, "title": 7}], {}, "title should be a string"),
+    ([], {DOI: {"authors": [1]}}, "authors should be a list"),
+    ([], {DOI: {"title": 7}}, "title should be a string"),
+])
+def test_score_bad_values(tmp_path, capsys, records, truth, message):
+    r, t = tmp_path / "r.json", tmp_path / "t.json"
+    r.write_text(json.dumps(records))
+    t.write_text(json.dumps(truth))
+    assert cli.main(["score", str(r), str(t)]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("error: ") and message in err
 
 
 def test_score_bad_files(tmp_path, capsys):

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from paper_meta.extract import (FIELDS, _DOI, _name, _trim, availability_links, clean_doi, clean_text, finish,
-                                iso_date, license_id, links, page_url, plain, url_key, words)
+                                iso_date, license_id, links, page_url, plain, url_key, without_references, words)
 
 LISTS = {"authors", "availability_links"}
 
@@ -25,17 +25,22 @@ BLANKS = {"", "n a", "na", "none", "null", "nil", "unknown", "missing", "not ava
           "not provided", "not found", "not given", "not mentioned", "not applicable", "no license", "no licence"}
 
 
+# the reference list has other papers' values for these
+_NOT_FROM_REFERENCES = {"title", "authors", "journal", "published", "doi", "license"}
+
+
 def fill(rec: dict, page: dict) -> dict:
     """Use page["json"] for the fields still missing. What fails the check goes to rec["rejected"]."""
     answer = page.get("json")
     if not isinstance(answer, dict):
         return rec
     md = page.get("markdown") or ""
-    check = _Checker(md)
+    whole, body = _Checker(md), _Checker(without_references(md))
     for field in rec["missing"]:
         said = _said(answer.get(field), field in LISTS)
         if not said:
             continue
+        check = body if field in _NOT_FROM_REFERENCES else whole
         if field == "availability_links":
             if availability_links(md, page_url(page), rec["doi"])[1]:
                 continue  # the page has the section and it names no links, so these come from somewhere else

@@ -2,19 +2,25 @@ name: tests
 on:
   push:
   pull_request:
+permissions:
+  contents: read
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        python: ["3.9", "3.12", "3.13"]
         include:
-          - os: macos-latest
-            python: "3.9"
-          - os: macos-latest
-            python: "3.12"
+          - {os: ubuntu-latest, python: "3.9"}
+          - {os: ubuntu-latest, python: "3.9", resolution: lowest-direct}
+          - {os: ubuntu-latest, python: "3.12"}
+          - {os: ubuntu-latest, python: "3.13"}
+          - {os: macos-latest, python: "3.9"}
+          - {os: macos-latest, python: "3.12"}
+          - {os: windows-latest, python: "3.12"}
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       # setup-python no longer ships 3.9 for current Ubuntu images; uv's standalone builds do
@@ -22,15 +28,27 @@ jobs:
       - name: Install
         run: |
           uv venv -p ${{ matrix.python }} .venv
-          uv pip install -p .venv -e '.[test]'
-          .venv/bin/python --version
+          uv pip install -p .venv --resolution ${{ matrix.resolution || 'highest' }} -e '.[test]'
+          uv pip list -p .venv
       - name: Tests (offline, no API key)
-        run: .venv/bin/python -m pytest -q
-      - name: CLI smoke test (offline)
+        run: uv run --no-project python -m pytest -q
+      - name: Bad input exits with 2 (offline)
         run: |
-          .venv/bin/paper-meta --help
-          set +e
-          .venv/bin/paper-meta extract "not a paper"
-          code=$?
-          set -e
+          code=0
+          uv run --no-project paper-meta extract "not a paper" || code=$?
           test "$code" -eq 2
+
+  # the commands from the README, with the Python and pip that come with macOS
+  readme:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Quick start
+        run: |
+          /usr/bin/python3 -m venv .venv && source .venv/bin/activate
+          python --version && pip --version
+          pip install .
+          code=0
+          paper-meta extract --pages examples/pages --out records.json || code=$?
+          test "$code" -eq 1
+          paper-meta score records.json examples/truth.json

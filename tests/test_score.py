@@ -31,6 +31,15 @@ from synthetic import DOI
     ("abstract", "one two three", "one two three four five six", False),
     ("abstract", "We mapped every moss in town by hand.", "We mapped ... by hand.", True),
     ("abstract", "We mapped every moss in town by hand. Keywords: moss", "We mapped ... by hand.", False),
+    ("authors", ["ATLAS Collaboration"], ["ALICE Collaboration"], False),
+    ("authors", ["The ATLAS Collaboration"], ["ATLAS collaboration"], True),
+    ("authors", ["Moss Study Group"], ["Lichen Study Group"], False),
+    ("title", "Programming in C", "Programming in C++", False),
+    ("title", "Cases with p < 0.05", "Cases with p > 0.05", False),
+    ("title", "C++: a survey", "C++ \u2013 A Survey", True),
+    # 90 of 100 words agree, then 89
+    ("abstract", "a " * 20 + "x " * 10 + "b " * 70, "a " * 20 + "y " * 10 + "b " * 70, True),
+    ("abstract", "a " * 20 + "x " * 11 + "b " * 69, "a " * 20 + "y " * 11 + "b " * 69, False),
 ])
 def test_same(field, got, want, ok):
     assert same(field, got, want) is ok

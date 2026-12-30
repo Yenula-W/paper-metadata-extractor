@@ -19,6 +19,13 @@ from synthetic import DOI, ApiError, Client, bare, page
     ("arXiv:1706.03762v5", "https://arxiv.org/abs/1706.03762v5"),
     ("hep-th/9901001", "https://arxiv.org/abs/hep-th/9901001"),
     (" https://journal.example.org/a?id=1 ", "https://journal.example.org/a?id=1"),
+    ("doi.org/10.5555/test.1", "https://doi.org/10.5555/test.1"),
+    ("DX.doi.org/10.5555/test.1", "https://doi.org/10.5555/test.1"),
+    ("www.doi.org/10.5555/test.1", "https://doi.org/10.5555/test.1"),
+    ("http://www.doi.org/10.5555/test.1?utm_source=x#top", "https://doi.org/10.5555/test.1"),
+    ("<https://doi.org/10.5555/test.1>", "https://doi.org/10.5555/test.1"),
+    ("arXiv 1706.03762", "https://arxiv.org/abs/1706.03762"),
+    ("arxiv: 1706.03762", "https://arxiv.org/abs/1706.03762"),
 ])
 def test_target_url(ref, want):
     assert target_url(ref) == want
@@ -54,7 +61,40 @@ def test_rate_limit_is_retried():
     waits = []
     client = Client(ApiError("slow down", 429), ApiError("slow down", 429), page())
     assert scrape(client, DOI, sleep=waits.append)["input"] == DOI
-    assert waits == pages.RETRY_WAITS
+    assert waits == [10, 30]
+
+
+def test_scrape_sets_a_timeout():
+    class Timed(Client):
+        def scrape(self, url, *, formats=None, timeout=None):
+            self.timeout = timeout
+            return super().scrape(url, formats=formats, timeout=timeout)
+
+    client = Timed(page())
+    scrape(client, DOI)
+    assert client.timeout == 60_000
+
+
+@pytest.mark.parametrize("error", [
+    ValueError("1 validation error for Document"),  # pydantic's ValidationError is a ValueError
+    TypeError("'NoneType' object is not iterable"),  # "data": null
+    AttributeError("'list' object has no attribute 'get'"),
+    KeyError("data"),
+])
+def test_malformed_answer_is_a_page_error(error):
+    client = Client(error)
+    with pytest.raises(PageError, match="could not be read"):
+        scrape(client, DOI)
+    assert len(client.calls) == 1
+
+
+def test_interrupt_is_not_swallowed():
+    class Stopped(Client):
+        def scrape(self, url, *, formats=None, timeout=None):
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        scrape(Stopped(), DOI)
 
 
 def test_rate_limit_gives_up():
@@ -79,8 +119,8 @@ def test_connection_error_is_a_page_error():
 
 
 def test_bugs_are_not_swallowed():
-    with pytest.raises(TypeError):
-        scrape(Client(TypeError("bug")), DOI)
+    with pytest.raises(RuntimeError):
+        scrape(Client(RuntimeError("bug")), DOI)
 
 
 @pytest.mark.parametrize("key", ["statusCode", "status_code"])
@@ -102,6 +142,14 @@ def test_save_and_load(tmp_path):
     assert save({**saved, "input": DOI + "/"}, tmp_path / "new") != path
 
 
+def test_save_and_load_a_failure(tmp_path):
+    failed = {"input": DOI, "url": f"https://doi.org/{DOI}", "error": "timed out"}
+    path = save(failed, tmp_path)
+    assert load(path) == failed
+    assert load(save(page(), tmp_path)) == page()
+    assert not path.exists()
+
+
 def test_load_raw_api_response(tmp_path):
     f = tmp_path / "raw.json"
     meta = {"sourceURL": "https://doi.org/10.5555/test.1", "url": "https://j.example/1", "statusCode": 200}
@@ -111,7 +159,9 @@ def test_load_raw_api_response(tmp_path):
     assert got["url"] == got["input"] == "https://j.example/1" and got["markdown"] == "# x"
 
 
-@pytest.mark.parametrize("text", ["", "{", "[]", "{}", '{"data": []}', '{"markdown": "x"}'])
+@pytest.mark.parametrize("text", ["", "{", "[]", "{}", '{"data": []}', '{"markdown": "x"}',
+                                  '{"success": false, "error": "no"}', '{"metadata": {}, "markdown": 1}',
+                                  '{"metadata": {}, "input": 5}'])
 def test_load_rejects_other_files(tmp_path, text):
     f = tmp_path / "x.json"
     f.write_text(text)

@@ -28,7 +28,7 @@
     "published": "2018-02-13",
     "doi": "10.7717/peerj.4375",
     "abstract": "Despite growing interest in Open Access (OA) to ... a way to inform OA policy and practice.",
-    "license": null,
+    "license": "CC-BY-4.0",
     "pdf_url": "https://peerj.com/articles/4375.pdf",
     "availability_links": ["http://doi.org/10.5281/zenodo.837902", "https://github.com/Impactstory/oadoi-paper1", "https://github.com/impactstory/oadoi", "https://oadoi.org/api"]
   },
@@ -149,7 +149,7 @@
     "published": "2019-06",
     "doi": "10.18653/v1/n19-1423",
     "abstract": "We introduce a new language representation model called ... Test F1 to 83.1 (5.1 point absolute improvement).",
-    "license": null,
+    "license": "CC-BY-4.0",
     "pdf_url": "https://aclanthology.org/N19-1423.pdf",
     "availability_links": null
   },

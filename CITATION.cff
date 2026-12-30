@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "paper-metadata-extractor: checked metadata records from research paper pages"
+title: "paper-metadata-extractor: metadata records from research paper pages, with sources and scoring"
 type: software
 authors:
   - alias: Yenula-W

@@ -85,3 +85,39 @@ def test_section_without_links_is_not_filled_from_elsewhere():
 @pytest.mark.parametrize("answer", [None, "text", ["title"]])
 def test_no_usable_answer(answer):
     assert run(answer)["missing"] == FIELDS
+
+
+@pytest.mark.parametrize("field, said", [
+    ("title", "Lichen on south roofs"),
+    ("authors", ["Eve Roe"]),
+    ("journal", "Annals of Roofs"),
+    ("published", "7 June 2019"),
+    ("doi", "10.5555/other.9"),
+    ("license", "CC BY-NC 4.0"),
+    ("license", "https://creativecommons.org/licenses/by-nc/4.0/"),
+])
+def test_values_from_the_reference_list_are_rejected(field, said):
+    md = ("Moss.\n\n## References\n\nEve Roe. Lichen on south roofs. Annals of Roofs, 7 June 2019. "
+          "https://doi.org/10.5555/other.9 CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/")
+    rec = run({field: said}, md)
+    assert rec[field] is None and rec["rejected"] == {field: said}
+
+
+def test_other_fields_may_come_from_the_whole_page():
+    md = "Moss.\n\n## References\n\n[PDF](https://journal.example.org/1.pdf)"
+    url = "https://journal.example.org/1.pdf"
+    assert run({"pdf_url": url}, md)["pdf_url"] == url
+
+
+def test_licence_given_as_a_link():
+    url = "https://creativecommons.org/licenses/by/4.0/"
+    md = f"# Moss\n\n[Some rights reserved]({url})" + " and more words" * 200
+    rec = run({"license": url}, md)
+    assert rec["license"] == "CC-BY-4.0" and rec["sources"]["license"] == "json format"
+
+
+def test_doi_mismatch_is_warned_once():
+    page = {**bare(MD, citation_doi="10.5555/test.1"), "input": "10.5555/other.1",
+            "json": {"journal": "Journal of Walls"}}
+    rec = fill(extract(page, page["input"]), page)
+    assert rec["warnings"].count("asked for 10.5555/other.1 but the page says 10.5555/test.1") == 1

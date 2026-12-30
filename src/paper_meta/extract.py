@@ -34,7 +34,8 @@ DATE_TAGS = [
     ["article:published_time"],
 ]
 
-SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "phd", "md"}
+SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+_DEGREES = {"PhD", "DPhil", "MD", "MSc", "BSc", "MPH", "MBBS", "DSc", "RN", "FRCP"}  # Md and Ma are names
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 _MONTH = re.compile(r"\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
                     r"sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b", re.I)
@@ -54,11 +55,19 @@ _CC_LONG = re.compile(r"\bCreative Commons[\s,:-]+Attribution((?:[\s,/-]+(?:Non-
                       r"No-?\s?Deriv(?:ative|s)*|Share-?\s?Alike)(?:\s+Works)?)*)"
                       r"(?:\s+(?:International|Licen[sc]e))*(?:\s+v?(\d\.\d))?", re.I)
 _CC_NAMES = {"by", "by-nc", "by-nd", "by-sa", "by-nc-nd", "by-nc-sa"}
+# words that may stand between "this article" and "is licensed under"
+_FILLER = (r"(?:[\s,:-]+(?:is|was|has|been|an?|open|access|article|and|also|hereby|freely|available|"
+           r"that|which|made|published|distributed|licen[sc]ed)\b){0,12}?")
 # The sentence that licenses the paper itself. Pages also have licences for figures, data and the site.
-_LICENSED = re.compile(r"\bthis (?:is an? )?(?:open[ -]access )?"
-                       r"(?:article|work|paper|preprint|manuscript|publication)\b"
-                       r"[^.]{0,60}\b(?:licen[sc]ed|distributed|published|made available)\b[^.]{0,40}\b(?:under|with)\b"
+# The first group is there for "the data used in this work is distributed under".
+_LICENSED = re.compile(r"(?-i:\b([a-z]+)\s+)?\bthis (?:is an? )?(?:open[ -]access )?"
+                       r"(?:article|work|paper|preprint|manuscript|publication)"
+                       + _FILLER + r"(?:\s*,[^,.]{1,60},)?" + _FILLER +
+                       r"[\s,]+(?:licen[sc]ed|distributed|published|made available)\b"
+                       r"(?:(?!\b(?:data\w*|code|software|figures?|images?|not)\b)[^.]){0,60}?\b(?:under|with)\b"
                        r"((?:(?!\.\s).){0,300})", re.I)
+_NOT_THE_PAPER = re.compile(r"\b(?:data\w*|code|software|figures?|images?|photo\w*|tables?|videos?|supplementa\w+|"
+                            r"adapted|reproduced|reprinted)\b", re.I)
 
 _HEADING = re.compile(r"\s{0,3}(#{1,6})\s+(.+?)[\s#]*$")
 # eLife folds its sections, so most titles come out as "[**Results**](https://elifesciences.org/articles/32822#)"
@@ -83,6 +92,15 @@ _AFTER_ABSTRACT = re.compile(r"(?:how to )?cite (?:this|as)\b|"
 _CODE_LINK = re.compile(r"(?:software|source code|code|data) (?:repository|archive)", re.I)
 _PDF_LINK_FILLER = set("download view open article full text the this".split())
 _ARXIV_LICENSE = "http://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+_GROUP = re.compile(r"\b(?:universit\w+|cent(?:er|re)s?|institutes?|organi[sz]ation|school|society|consortium|"
+                    r"collaboration|department|ministry|hospital|college|group|network|agency|committee|council|"
+                    r"association|foundation)\b", re.I)
+# "Abstract We looked at" has a label in front, "Abstract Syntax Trees are" doesn't
+_ABSTRACT_LABEL = re.compile(r"^(?:(?:Abstract|ABSTRACT)"
+                             r"(?:\s*[:.\u2013\u2014]\s*|\s+(?=(?:We|The|This|These|In|Our|Here|A|An|It|"
+                             r"Background|Motivation|Objectives?|Introduction|Purpose|Aims?|Summary|Recent|Many)\b))"
+                             r"|Author summary(?:\s*[:.\u2013\u2014]\s*|\s+(?=[^\sa-z])))")
+_REFERENCES = re.compile(r"[\d.\s]*(?:references|bibliography|literature cited|works cited)[\s:.]*$", re.I)
 _LICENSE_HOSTS = {"creativecommons.org", "opensource.org", "gnu.org"}
 
 
@@ -117,7 +135,10 @@ def _unescape(md: str) -> str:
 def clean_doi(s: str) -> str | None:
     """The DOI if the whole string is one, bare or as doi:... or a doi.org link."""
     s = html.unescape(s).strip()
-    s = re.sub(r"^(?:https?://(?:dx\.|www\.)?doi\.org/|info:doi/|doi:?\s*(?=10\.))", "", s, flags=re.I)
+    link = re.match(r"(?:https?://)?(?:dx\.|www\.)?doi\.org/(.*)", s, re.I)
+    if link:
+        s = unquote(re.split(r"[?#]", link[1])[0])
+    s = re.sub(r"^(?:info:doi/|doi:?\s*(?=10\.))", "", s, flags=re.I)
     if "%2f" in s.lower():
         s = unquote(s)
     if not _DOI.fullmatch(s):
@@ -216,7 +237,13 @@ def _cc(name: str, version: str, region: str = "") -> str | None:
 
 def _name(s: str) -> str | None:
     """'Last, First' to 'First Last'. None if the commas could mean something else."""
-    parts = [p.strip() for p in clean_text(s).strip(" ,").split(",")]
+    s = clean_text(s).strip(" ,")
+    parts = [p.strip() for p in s.split(",")]
+    if len(parts) > 1 and _GROUP.search(s):
+        # "University of California, San Francisco" stays, "Jane Smith, University of Oxford" has two things in it
+        return s if _GROUP.search(parts[0]) else None
+    while (len(parts) > 2 or " " in parts[0]) and parts[-1].replace(".", "") in _DEGREES:
+        parts.pop()
     suffix = []
     while len(parts) > 1 and parts[-1].lower().replace(".", "") in SUFFIXES:
         suffix.insert(0, parts.pop())
@@ -225,6 +252,15 @@ def _name(s: str) -> str | None:
         return None
     name = " ".join(parts[::-1] + suffix)
     return name if re.search(r"[^\W\d_]", name) else None
+
+
+def _people(s: str) -> list[str]:
+    """The names in "Jane Smith, Bob Jones, Ada Osei". Empty if any part is no full name."""
+    parts = [re.sub(r"^(?:and|&) ", "", p.strip()) for p in s.split(",")]
+    parts = [p for p in parts if p and p.replace(".", "") not in _DEGREES]
+    if any(" " not in p or p.lower().startswith("et al") or _GROUP.search(p) for p in parts):
+        return []
+    return parts
 
 
 # ---- page tags ----
@@ -291,8 +327,12 @@ def _ld_values(key: str, value) -> list[str]:
 
 def _authors(tags: dict, tag: str) -> list[str] | None:
     raw = [clean_text(v) for v in tags[tag]]
-    if tag == "citation_authors" and len(raw) == 1 and ";" not in raw[0] and "," in raw[0]:
-        return None  # commas between people or between last and first name, no way to know
+    if len(raw) == 1 and ";" not in raw[0] and "," in raw[0]:
+        people = _people(raw[0])
+        if len(people) > 2 or (len(people) == 2 and tag == "citation_authors"):
+            return people
+        if len(people) == 2 or tag == "citation_authors":
+            return None  # "Jane Smith, Bob Jones" or "García Márquez, Gabriel José", no way to know
     names = [_name(part) for v in raw for part in v.split(";") if part.strip(" ,")]
     if not names or None in names:
         return None
@@ -304,7 +344,8 @@ def _authors(tags: dict, tag: str) -> list[str] | None:
 
 
 def _abstract(s: str) -> str | None:
-    s = re.sub(r"^(?:Abstract|ABSTRACT|Author summary)(?:\s*[:.\u2013\u2014]\s*|\s+(?=[^\sa-z]))", "", clean_text(s))
+    s = re.sub(r"^\s*(?:<[^>]+>\s*)+(?:abstract|author summary)[\s.:]*</", "</", s, flags=re.I)  # a heading of its own
+    s = _ABSTRACT_LABEL.sub("", clean_text(s))
     if not s or s.endswith(("...", "\u2026", "[...]")):  # cut off by the publisher
         return None
     return s
@@ -377,6 +418,18 @@ def _sections(md: str, wanted, subheading=None):
                     break
                 body.append(nxt)
             yield "\n".join(body)
+
+
+def without_references(md: str) -> str:
+    """The page minus its reference list, which is full of other papers' titles, names and licenses."""
+    kept, level = [], None
+    for line in md.splitlines():
+        head = _heading(line)
+        if head and (level is None or head[0] <= level):
+            level = (head[0] or 2) if _REFERENCES.match(plain(head[1])) else None
+        if level is None:
+            kept.append(line)
+    return "\n".join(kept)
 
 
 def _is_availability(heading: str) -> bool:
@@ -470,14 +523,16 @@ def _abstract_lines(text: str) -> str:
 
 
 def _license_sentence(md: str) -> str | None:
-    found = {license_id(m[1]) for line in md.splitlines() for m in _LICENSED.finditer(line)} - {None}
+    found = {license_id(m[2]) for line in md.splitlines() for m in _LICENSED.finditer(line) if not m[1]} - {None}
     return found.pop() if len(found) == 1 else None
 
 
 def _license_link(md: str) -> str | None:
     # a licence notice is short; a link inside a long paragraph can be the paper talking about licences
-    notices = "\n".join(line for line in md.splitlines() if len(plain(line).split()) <= 60)
-    found = {license_id(u) for u in links(notices) if host(u) in ("creativecommons.org", "arxiv.org")} - {None}
+    notices = [line for line in md.splitlines() if len(plain(line).split()) <= 60]
+    sentences = [s for line in notices for s in _SENTENCE_END.split(line) if not _NOT_THE_PAPER.search(plain(s))]
+    found = {license_id(u) for u in links("\n".join(sentences)) if host(u) in ("creativecommons.org", "arxiv.org")}
+    found -= {None}
     return found.pop() if len(found) == 1 else None
 
 
@@ -538,7 +593,7 @@ def extract(page: dict, ref: str = "") -> dict:
         put("abstract", _parse("abstract", "dc.description", tags, url), "dc.description")
 
     tagged, stated = rec["license"], _license_sentence(md)
-    known = [v for v in (stated, tagged, _license_link(md)) if v]
+    known = [v for v in (stated, tagged, _license_link(without_references(md))) if v]
     if known:
         value = next((v for v in known if _adds_version(v, known[0])), known[0])
         put("license", value, rec["sources"]["license"] if value == tagged else "page text")
@@ -551,6 +606,9 @@ def extract(page: dict, ref: str = "") -> dict:
 
     if tagged and stated and not (tagged == stated or _adds_version(tagged, stated) or _adds_version(stated, tagged)):
         rec["warnings"].append(f"the page is tagged {tagged} but its text says {stated}")
+    unread = [v for tag in TAGS["authors"] for v in tags.get(tag, [])]
+    if unread and not rec["authors"]:
+        rec["warnings"].append(f"could not tell the authors apart in: {clean_text('; '.join(unread))[:200]}")
     if not has_paper_tags(tags):
         rec["warnings"].append("no citation tags on this page, check that it is the paper and not a login or bot check")
     if has_section and not urls:
@@ -573,7 +631,7 @@ def _published(tags: dict) -> tuple[str | None, str]:
             best = first
         if len(_known_part(*best)) == 10:
             break
-    return best
+    return (_known_part(*best), best[1]) if best[0] else best
 
 
 def _known_part(value: str, tag: str) -> str:
@@ -584,6 +642,8 @@ def _known_part(value: str, tag: str) -> str:
 def finish(rec: dict) -> dict:
     asked = clean_doi(rec["input"])
     if asked and rec["doi"] and asked != rec["doi"]:
-        rec["warnings"].append(f"asked for {asked} but the page says {rec['doi']}")
+        warning = f"asked for {asked} but the page says {rec['doi']}"
+        if warning not in rec["warnings"]:
+            rec["warnings"].append(warning)
     rec["missing"] = [f for f in FIELDS if not rec[f]]
     return rec
