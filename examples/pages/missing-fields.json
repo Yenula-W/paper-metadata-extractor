@@ -1,0 +1,31 @@
+{
+  "input": "10.5555/jes.2023.0077",
+  "url": "https://doi.org/10.5555/jes.2023.0077",
+  "markdown": "Journal of Example Studies\n\n# Counting swifts from a kitchen window\n\nMarta Lindqvist and Jonas Berg\n\nPublished 4 May 2023\n\n**Abstract:** Two observers counted swifts from the same window for ten weeks. Their counts agreed on most evenings.\n\n## Methods\n\nWe counted birds from 19:00 to 21:00.\n\n## Data availability statement\n\nThe counts are available from the authors on request.\n",
+  "metadata": {
+    "title": "Counting swifts from a kitchen window",
+    "citation_title": "Counting swifts from a kitchen window",
+    "citation_author": [
+      "Marta Lindqvist",
+      "Jonas Berg"
+    ],
+    "citation_doi": "10.5555/jes.2023.0077",
+    "sourceURL": "https://doi.org/10.5555/jes.2023.0077",
+    "url": "https://journal.example.org/articles/jes.2023.0077",
+    "statusCode": 200
+  },
+  "json": {
+    "title": "Counting swifts from a kitchen window",
+    "authors": [
+      "Marta Lindqvist",
+      "Jonas Berg"
+    ],
+    "journal": "Journal of Example Studies",
+    "published": "4 May 2023",
+    "doi": "10.5555/jes.2023.0077",
+    "abstract": null,
+    "license": "CC BY 4.0",
+    "pdf_url": null,
+    "availability_links": []
+  }
+}

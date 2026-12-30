@@ -1,0 +1,36 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.9"
+          - os: macos-latest
+            python: "3.12"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # setup-python no longer ships 3.9 for current Ubuntu images; uv's standalone builds do
+      - uses: astral-sh/setup-uv@v6
+      - name: Install
+        run: |
+          uv venv -p ${{ matrix.python }} .venv
+          uv pip install -p .venv -e '.[test]'
+          .venv/bin/python --version
+      - name: Tests (offline, no API key)
+        run: .venv/bin/python -m pytest -q
+      - name: CLI smoke test (offline)
+        run: |
+          .venv/bin/paper-meta --help
+          set +e
+          .venv/bin/paper-meta extract "not a paper"
+          code=$?
+          set -e
+          test "$code" -eq 2

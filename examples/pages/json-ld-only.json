@@ -1,0 +1,32 @@
+{
+  "input": "https://preprints.example.org/p/312",
+  "url": "https://preprints.example.org/p/312",
+  "markdown": "# A small benchmark for reading rulers in photos\n\nPriya Raman, Samuel O'Neill\n\n[Download PDF](https://preprints.example.org/p/312.pdf)\n",
+  "metadata": {
+    "title": "A small benchmark for reading rulers in photos - Example Preprints",
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "ScholarlyArticle",
+        "headline": "A small benchmark for reading rulers in photos",
+        "author": [
+          {
+            "@type": "Person",
+            "name": "Priya Raman"
+          },
+          {
+            "@type": "Person",
+            "givenName": "Samuel",
+            "familyName": "O'Neill"
+          }
+        ],
+        "datePublished": "2025-01-09T08:00:00Z",
+        "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "abstract": "We collect 400 photos of rulers and ask five models to read them. None gets more than two thirds right."
+      }
+    ],
+    "sourceURL": "https://preprints.example.org/p/312",
+    "url": "https://preprints.example.org/p/312",
+    "statusCode": 200
+  }
+}

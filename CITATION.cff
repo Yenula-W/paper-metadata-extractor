@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "paper-metadata-extractor: checked metadata records from research paper pages"
+type: software
+authors:
+  - alias: Yenula-W
+version: 0.1.0
+date-released: 2026-12-30
+license: MIT
+repository-code: "https://github.com/Yenula-W/paper-metadata-extractor"
+abstract: >-
+  paper-meta scrapes research paper pages with Firecrawl and writes one metadata
+  record per paper: title, authors, journal, date, DOI, abstract, license, PDF link
+  and data/code availability links. It records where each value came from, lists
+  missing fields, and scores records against checked values.
+keywords:
+  - firecrawl
+  - metadata
+  - research papers
+  - open science

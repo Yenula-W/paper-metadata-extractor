@@ -1,0 +1,52 @@
+{
+  "10.5555/jes.2024.0101": {
+    "title": "Soil moisture under street trees in a made-up city",
+    "authors": [
+      "Ana Ferreira",
+      "Tomasz Wójcik",
+      "Na Li"
+    ],
+    "journal": "Journal of Example Studies",
+    "published": "2024-03-18",
+    "doi": "10.5555/jes.2024.0101",
+    "abstract": "Street trees dry out faster than park trees. We logged soil moisture under 120 trees for one summer and found that paved ground explained most of the difference (p < 0.05).",
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://journal.example.org/articles/jes.2024.0101.pdf",
+    "availability_links": [
+      "https://doi.org/10.5555/data.8841",
+      "https://code.example.org/ferreira/street-trees"
+    ]
+  },
+  "10.5555/jes.2023.0077": {
+    "title": "Counting swifts from a kitchen window",
+    "authors": [
+      "Marta Lindqvist",
+      "Jonas Berg"
+    ],
+    "journal": "Journal of Example Studies",
+    "published": "2023-05-04",
+    "doi": "10.5555/jes.2023.0077",
+    "abstract": "Two observers counted swifts from the same window for ten weeks. Their counts agreed on most evenings.",
+    "license": null,
+    "pdf_url": null,
+    "availability_links": null
+  },
+  "https://preprints.example.org/p/312": {
+    "title": "A small benchmark for reading rulers in photos",
+    "authors": [
+      "Priya Raman",
+      "Samuel O'Neill"
+    ],
+    "journal": null,
+    "published": "2025-01-09",
+    "doi": null,
+    "abstract": "We collect 400 photos of rulers and ask five models to read them. None gets more than two thirds right.",
+    "license": "CC-BY-NC-4.0",
+    "pdf_url": "https://preprints.example.org/p/312.pdf",
+    "availability_links": null
+  },
+  "10.5555/closed.9": {
+    "title": "Paper behind a bot check",
+    "doi": "10.5555/closed.9"
+  }
+}

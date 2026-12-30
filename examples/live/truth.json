@@ -1,0 +1,167 @@
+{
+  "10.1371/journal.pcbi.1005510": {
+    "title": "Good enough practices in scientific computing",
+    "authors": ["Greg Wilson", "Jennifer Bryan", "Karen Cranston", "Justin Kitzes", "Lex Nederbragt", "Tracy K. Teal"],
+    "journal": "PLOS Computational Biology",
+    "published": "2017-06-22",
+    "doi": "10.1371/journal.pcbi.1005510",
+    "abstract": "Computers are now essential in all branches of ... delivered workshops to over 11,000 people since 2010.",
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005510&type=printable",
+    "availability_links": null
+  },
+  "arXiv:1706.03762": {
+    "title": "Attention Is All You Need",
+    "authors": ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit", "Llion Jones", "Aidan N. Gomez", "Lukasz Kaiser", "Illia Polosukhin"],
+    "journal": null,
+    "published": "2017-06-12",
+    "doi": "10.48550/arxiv.1706.03762",
+    "abstract": "The dominant sequence transduction models are based on ... parsing both with large and limited training data.",
+    "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+    "pdf_url": "https://arxiv.org/pdf/1706.03762",
+    "availability_links": null
+  },
+  "10.7717/peerj.4375": {
+    "title": "The state of OA: a large-scale analysis of the prevalence and impact of Open Access articles",
+    "authors": ["Heather Piwowar", "Jason Priem", "Vincent Larivière", "Juan Pablo Alperin", "Lisa Matthias", "Bree Norlander", "Ashley Farley", "Jevin West", "Stefanie Haustein"],
+    "journal": "PeerJ",
+    "published": "2018-02-13",
+    "doi": "10.7717/peerj.4375",
+    "abstract": "Despite growing interest in Open Access (OA) to ... a way to inform OA policy and practice.",
+    "license": null,
+    "pdf_url": "https://peerj.com/articles/4375.pdf",
+    "availability_links": ["http://doi.org/10.5281/zenodo.837902", "https://github.com/Impactstory/oadoi-paper1", "https://github.com/impactstory/oadoi", "https://oadoi.org/api"]
+  },
+  "10.1186/s13059-014-0550-8": {
+    "title": "Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2",
+    "authors": ["Michael I Love", "Wolfgang Huber", "Simon Anders"],
+    "journal": "Genome Biology",
+    "published": "2014-12-05",
+    "doi": "10.1186/s13059-014-0550-8",
+    "abstract": "In comparative high-throughput sequencing assays, a fundamental task ... expression. The DESeq2 package is available at http://www.bioconductor.org/packages/release/bioc/html/DESeq2.html.",
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://link.springer.com/content/pdf/10.1186/s13059-014-0550-8.pdf",
+    "availability_links": ["http://www.bioconductor.org/packages/release/bioc/html/DESeq2.html", "http://www-huber.embl.de/DESeq2paper"]
+  },
+  "10.7554/eLife.32822": {
+    "title": "Research: Sci-Hub provides access to nearly all scholarly literature",
+    "authors": ["Daniel S Himmelstein", "Ariel Rodriguez Romero", "Jacob G Levernier", "Thomas Anthony Munro", "Stephen Reid McLaughlin", "Bastian Greshake Tzovaras", "Casey S Greene"],
+    "journal": "eLife",
+    "published": "2018-02-09",
+    "doi": "10.7554/elife.32822",
+    "abstract": "The website Sci-Hub enables users to download PDF ... the toll access business model may become unsustainable.",
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://elifesciences.org/download/aHR0cHM6Ly9jZG4uZWxpZmVzY2llbmNlcy5vcmcvYXJ0aWNsZXMvMzI4MjIvZWxpZmUtMzI4MjItdjMucGRmP2Nhbm9uaWNhbFVyaT1odHRwczovL2VsaWZlc2NpZW5jZXMub3JnL2FydGljbGVzLzMyODIy/elife-32822-v3.pdf?_hash=GcSNvaQJa6qAANnPNtFM1%2FlPyH3xNQ6Dyg8QN02i%2BBA%3D",
+    "availability_links": ["https://github.com/greenelab/crossref", "https://github.com/elifesciences-publications/crossref", "https://github.com/greenelab/scihub", "https://github.com/elifesciences-publications/scihub", "https://github.com/greenelab/scihub-manuscript", "https://github.com/elifesciences-publications/scihub-manuscript", "https://github.com/greenelab/scihub-browser-data", "https://github.com/elifesciences-publications", "https://github.com/dhimmel/scopus", "https://github.com/elifesciences-publications/scopus", "https://github.com/greenelab/library-access", "https://github.com/elifesciences-publications/library-access", "https://doi.org/10.6084/m9.figshare.4816720.v1"]
+  },
+  "10.1038/s41586-021-03819-2": {
+    "title": "Highly accurate protein structure prediction with AlphaFold",
+    "authors": ["John Jumper", "Richard Evans", "Alexander Pritzel", "Tim Green", "Michael Figurnov", "Olaf Ronneberger", "Kathryn Tunyasuvunakool", "Russ Bates", "Augustin Žídek", "Anna Potapenko", "Alex Bridgland", "Clemens Meyer", "Simon A. A. Kohl", "Andrew J. Ballard", "Andrew Cowie", "Bernardino Romera-Paredes", "Stanislav Nikolov", "Rishub Jain", "Jonas Adler", "Trevor Back", "Stig Petersen", "David Reiman", "Ellen Clancy", "Michal Zielinski", "Martin Steinegger", "Michalina Pacholska", "Tamas Berghammer", "Sebastian Bodenstein", "David Silver", "Oriol Vinyals", "Andrew W. Senior", "Koray Kavukcuoglu", "Pushmeet Kohli", "Demis Hassabis"],
+    "journal": "Nature",
+    "published": "2021-07-15",
+    "doi": "10.1038/s41586-021-03819-2",
+    "abstract": "Proteins are essential to life, and understanding their ... into the design of the deep learning algorithm.",
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://www.nature.com/articles/s41586-021-03819-2.pdf",
+    "availability_links": ["https://www.wwpdb.org/ftp/pdb-ftp-sites", "https://ftp.wwpdb.org/pub/pdb/derived_data/", "https://cdn.rcsb.org/resources/sequence/clusters/bc-40.out", "https://wwwuser.gwdg.de/~compbiol/data/hhsuite/databases/hhsuite_dbs/", "http://doi.org/10.2210/pdb6Y4F/pdb", "http://doi.org/10.2210/pdb6YJ1/pdb", "http://doi.org/10.2210/pdb6VR4/pdb", "http://doi.org/10.2210/pdb6SK0/pdb", "http://doi.org/10.2210/pdb6FES/pdb", "http://doi.org/10.2210/pdb6W6W/pdb", "http://doi.org/10.2210/pdb6T1Z/pdb", "http://doi.org/10.2210/pdb7JTL/pdb", "https://ftp.ebi.ac.uk/pub/databases/uniprot/previous_releases/release-2020_01/uniref/", "https://bfd.mmseqs.com/", "https://wwwuser.gwdg.de/~compbiol/uniclust/2018_08/", "https://ftp.ebi.ac.uk/pub/databases/metagenomics/peptide_database/2018_12/", "https://github.com/deepmind/alphafold", "https://github.com/tensorflow/tensorflow", "https://github.com/deepmind/sonnet", "https://github.com/google/jax/", "https://github.com/deepmind/dm-haiku", "https://github.com/soedinglab/hh-suite", "http://eddylab.org/software/hmmer/", "https://github.com/openmm/openmm", "https://github.com/soedinglab/MMseqs2", "https://github.com/refresh-bio/FAMSA", "https://www.python.org/", "https://github.com/numpy/numpy", "https://www.scipy.org/", "https://github.com/mwaskom/seaborn", "https://github.com/matplotlib/matplotlib", "https://github.com/bokeh/bokeh", "https://github.com/pandas-dev/pandas", "https://github.com/has2k1/plotnine", "https://github.com/statsmodels/statsmodels", "https://research.google.com/colaboratory", "https://zhanglab.dcmb.med.umich.edu/TM-align/", "https://github.com/schrodinger/pymol-open-source"]
+  },
+  "10.3389/fnins.2013.00267": {
+    "title": "MEG and EEG data analysis with MNE-Python",
+    "authors": ["Alexandre Gramfort", "Martin Luessi", "Eric Larson", "Denis A. Engemann", "Daniel Strohmeier", "Christian Brodbeck", "Roman Goj", "Mainak Jas", "Teon Brooks", "Lauri Parkkonen", "Matti Hämäläinen"],
+    "journal": "Frontiers in Neuroscience",
+    "published": "2013-12-26",
+    "doi": "10.3389/fnins.2013.00267",
+    "abstract": "Magnetoencephalography and electroencephalography (M/EEG) measure the weak electromagnetic ... including dozens of examples, is available at http://martinos.org/mne.",
+    "license": "CC-BY",
+    "pdf_url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2013.00267/pdf",
+    "availability_links": ["http://martinos.org/mne"]
+  },
+  "10.21105/joss.03021": {
+    "title": "seaborn: statistical data visualization",
+    "authors": ["Michael L. Waskom"],
+    "journal": "Journal of Open Source Software",
+    "published": "2021-04-06",
+    "doi": "10.21105/joss.03021",
+    "abstract": null,
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://joss.theoj.org/papers/10.21105/joss.03021.pdf",
+    "availability_links": ["https://github.com/mwaskom/seaborn", "https://doi.org/10.5281/zenodo.4645478"]
+  },
+  "10.1136/bmj.n71": {
+    "title": "The PRISMA 2020 statement: an updated guideline for reporting systematic reviews",
+    "authors": ["Matthew J Page", "Joanne E McKenzie", "Patrick M Bossuyt", "Isabelle Boutron", "Tammy C Hoffmann", "Cynthia D Mulrow", "Larissa Shamseer", "Jennifer M Tetzlaff", "Elie A Akl", "Sue E Brennan", "Roger Chou", "Julie Glanville", "Jeremy M Grimshaw", "Asbjørn Hróbjartsson", "Manoj M Lalu", "Tianjing Li", "Elizabeth W Loder", "Evan Mayo-Wilson", "Steve McDonald", "Luke A McGuinness", "Lesley A Stewart", "James Thomas", "Andrea C Tricco", "Vivian A Welch", "Penny Whiting", "David Moher"],
+    "journal": "BMJ",
+    "published": "2021-03-29",
+    "doi": "10.1136/bmj.n71",
+    "abstract": "The Preferred Reporting Items for Systematic reviews and ... revised flow diagrams for original and updated reviews.",
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://www.bmj.com/content/bmj/372/bmj.n71.full.pdf",
+    "availability_links": null
+  },
+  "10.1101/060012": {
+    "title": "Fast gene set enrichment analysis",
+    "authors": ["Gennady Korotkevich", "Vladimir Sukhov", "Nikolay Budin", "Boris Shpak", "Maxim N. Artyomov", "Alexey Sergushichev"],
+    "journal": "bioRxiv",
+    "published": "2021-02-01",
+    "doi": "10.1101/060012",
+    "abstract": "Gene set enrichment analysis (GSEA) is an ubiquitously ... package in Bioconductor (http://bioconductor.org/packages/fgsea/) and on GitHub (https://github.com/ctlab/fgsea/).",
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://www.biorxiv.org/content/biorxiv/early/2021/02/01/060012.full.pdf",
+    "availability_links": ["http://bioconductor.org/packages/fgsea/", "https://github.com/ctlab/fgsea/"]
+  },
+  "10.1093/bioinformatics/btp352": {
+    "title": "The Sequence Alignment/Map format and SAMtools",
+    "authors": ["Heng Li", "Bob Handsaker", "Alec Wysoker", "Tim Fennell", "Jue Ruan", "Nils Homer", "Gabor Marth", "Goncalo Abecasis", "Richard Durbin", "1000 Genome Project Data Processing Subgroup"],
+    "journal": "Bioinformatics",
+    "published": "2009-06-08",
+    "doi": "10.1093/bioinformatics/btp352",
+    "abstract": "Summary: The Sequence Alignment/Map (SAM) format is a ... for processing read alignments. Availability: http://samtools.sourceforge.net Contact: rd@sanger.ac.uk",
+    "license": "CC-BY-NC-2.0-UK",
+    "pdf_url": "https://academic.oup.com/bioinformatics/article-pdf/25/16/2078/48994296/bioinformatics_25_16_2078.pdf",
+    "availability_links": ["http://samtools.sourceforge.net"]
+  },
+  "10.5194/gmd-9-1937-2016": {
+    "title": "Overview of the Coupled Model Intercomparison Project Phase 6 (CMIP6) experimental design and organization",
+    "authors": ["Veronika Eyring", "Sandrine Bony", "Gerald A. Meehl", "Catherine A. Senior", "Bjorn Stevens", "Ronald J. Stouffer", "Karl E. Taylor"],
+    "journal": "Geoscientific Model Development",
+    "published": "2016-05-26",
+    "doi": "10.5194/gmd-9-1937-2016",
+    "abstract": "By coordinating the design and distribution of global ... a brief introduction to the 21 CMIP6-Endorsed MIPs.",
+    "license": "CC-BY-3.0",
+    "pdf_url": "https://gmd.copernicus.org/articles/9/1937/2016/gmd-9-1937-2016.pdf",
+    "availability_links": null
+  },
+  "10.3390/info11020125": {
+    "title": "Albumentations: Fast and Flexible Image Augmentations",
+    "authors": ["Alexander Buslaev", "Vladimir I. Iglovikov", "Eugene Khvedchenya", "Alex Parinov", "Mikhail Druzhinin", "Alexandr A. Kalinin"],
+    "journal": "Information",
+    "published": "2020-02-24",
+    "doi": "10.3390/info11020125",
+    "abstract": "Data augmentation is a commonly used technique for ... image augmentation tools on most image transform operations.",
+    "license": "CC-BY-4.0",
+    "pdf_url": "https://www.mdpi.com/2078-2489/11/2/125/pdf",
+    "availability_links": ["https://github.com/albumentations-team/albumentations"]
+  },
+  "https://aclanthology.org/N19-1423/": {
+    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "authors": ["Jacob Devlin", "Ming-Wei Chang", "Kenton Lee", "Kristina Toutanova"],
+    "journal": "Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long and Short Papers)",
+    "published": "2019-06",
+    "doi": "10.18653/v1/n19-1423",
+    "abstract": "We introduce a new language representation model called ... Test F1 to 83.1 (5.1 point absolute improvement).",
+    "license": null,
+    "pdf_url": "https://aclanthology.org/N19-1423.pdf",
+    "availability_links": null
+  },
+  "https://proceedings.mlr.press/v37/ioffe15.html": {
+    "title": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
+    "authors": ["Sergey Ioffe", "Christian Szegedy"],
+    "journal": "International Conference on Machine Learning",
+    "published": "2015-06-01",
+    "doi": null,
+    "abstract": "Training Deep Neural Networks is complicated by the ... test error, exceeding the accuracy of human raters.",
+    "license": null,
+    "pdf_url": "http://proceedings.mlr.press/v37/ioffe15.pdf",
+    "availability_links": null
+  }
+}

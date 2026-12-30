@@ -1,0 +1,23 @@
+{
+  "input": "10.5555/jes.2024.0101",
+  "url": "https://doi.org/10.5555/jes.2024.0101",
+  "markdown": "# Soil moisture under street trees in a made-up city\n\nAna Ferreira, Tomasz Wójcik, Na Li\n\n## Abstract\n\nStreet trees dry out faster than park trees. We logged soil moisture under 120 trees for one summer and found that paved ground explained most of the difference (p < 0.05).\n\n## Introduction\n\nEarlier work looked at parks only [1](https://journal.example.org/articles/jes.2024.0101#ref1).\n\n## Data availability\n\nThe sensor readings are at [https://doi.org/10.5555/data.8841](https://doi.org/10.5555/data.8841).\n\n## Code availability\n\nAnalysis scripts: https://code.example.org/ferreira/street-trees.\n\n## References\n\n1. Okafor B. Watering parks. [https://doi.org/10.5555/jes.2019.0044](https://doi.org/10.5555/jes.2019.0044)\n\nThis article is licensed under a [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).\n",
+  "metadata": {
+    "title": "Soil moisture under street trees in a made-up city | Journal of Example Studies",
+    "language": "en",
+    "citation_title": "Soil moisture under street trees in a made-up city",
+    "citation_author": [
+      "Ferreira, Ana",
+      "Wójcik, Tomasz",
+      "Li, Na"
+    ],
+    "citation_journal_title": "Journal of Example Studies",
+    "citation_publication_date": "2024/06",
+    "citation_online_date": "2024/03/18",
+    "citation_doi": "10.5555/jes.2024.0101",
+    "citation_pdf_url": "/articles/jes.2024.0101.pdf",
+    "sourceURL": "https://doi.org/10.5555/jes.2024.0101",
+    "url": "https://journal.example.org/articles/jes.2024.0101",
+    "statusCode": 200
+  }
+}

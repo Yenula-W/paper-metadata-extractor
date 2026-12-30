@@ -1,0 +1,11 @@
+{
+  "input": "10.5555/closed.9",
+  "url": "https://doi.org/10.5555/closed.9",
+  "markdown": "Just a moment...\n\nChecking that you are not a robot.\n",
+  "metadata": {
+    "title": "Just a moment...",
+    "sourceURL": "https://doi.org/10.5555/closed.9",
+    "url": "https://closed.example.com/doi/10.5555/closed.9",
+    "statusCode": 403
+  }
+}
